@@ -587,7 +587,9 @@ async function entrar(){
   CLAVE = $("#clave").value.trim() || CLAVE;
   $("#errEntrar").textContent = "Entrando…";
   const ok = await cargar();
-  if (ok === "clave"){ $("#errEntrar").textContent = "Clave incorrecta"; return; }
+  if (ok === "clave"){
+    try { localStorage.removeItem("cocina_clave"); sessionStorage.removeItem("cocina_clave"); } catch(e){}   // la guardada ya no sirve
+    $("#errEntrar").textContent = $("#clave").value ? "Clave incorrecta" : ""; $("#clave").value = ""; return; }
   if (ok === false){ $("#errEntrar").textContent = "No hay conexión. Intenta de nuevo."; return; }
   if ($("#mantener").checked) guardar("cocina_clave", CLAVE);
   else { try { localStorage.removeItem("cocina_clave"); sessionStorage.setItem("cocina_clave", CLAVE); } catch(e){} }
@@ -597,6 +599,16 @@ async function entrar(){
 $("#btnEntrar").onclick = entrar;
 $("#clave").addEventListener("keydown", e=>{ if (e.key === "Enter") entrar(); });
 if (CLAVE) $("#clave").value = CLAVE;
+
+// Si cambiaron la clave (en Cloudflare), a todos los que estaban adentro se les cierra la sesión solos
+function sacarPorClave(){
+  if (sacarPorClave.ya) return; sacarPorClave.ya = true;
+  try { localStorage.removeItem("cocina_clave"); sessionStorage.removeItem("cocina_clave"); } catch(e){}
+  CLAVE = ""; document.documentElement.style.overflow = "";
+  $("#panel").style.display = "none"; $("#entrar").style.display = "";
+  $("#clave").value = ""; $("#errEntrar").textContent = "🔒 La clave cambió. Escribe la clave nueva para entrar.";
+  setTimeout(() => { sacarPorClave.ya = false; }, 1000);
+}
 
 /* ---------- ⚙️ Configuración: cerrar sesión ---------- */
 $("#btnAjustes").onclick = () => abrirReporte(`<h3>⚙️ Configuración</h3>
@@ -804,7 +816,7 @@ function mostrarAviso(p){
 async function cargar(){
   try {
     const r = await fetch("/api/cocina", { headers: { "x-clave": CLAVE }, cache: "no-store" });
-    if (r.status === 401) return "clave";
+    if (r.status === 401){ if ($("#panel").style.display === "block") sacarPorClave(); return "clave"; }
     const j = await r.json();
     if (!j.ok) throw new Error(j.error);
     // Avisos nuevos de mesero / cuenta: notificación de 10 s con timbre de 3 s
@@ -1377,6 +1389,7 @@ function rangoRapido(tipo){
 
 async function api(metodo, cuerpo, q = ""){
   const r = await fetch("/api/cocina" + q, { method: metodo, headers: { "Content-Type": "application/json", "x-clave": CLAVE }, cache: "no-store", body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  if (r.status === 401){ sacarPorClave(); return { ok: false, error: "La clave cambió" }; }
   return r.json().catch(()=>({ ok:false, error:"Sin conexión" }));
 }
 async function cargarDias(){

@@ -17,23 +17,37 @@
   "platos": [
     {"id": "ceviche-jipijapa", "mano_foto": "/fotos/mano10-ceviche.webp", "nombre": "Ceviche Jipijapa", "precio": 6.5, "desc": "Pescado picudo encurtido, maní, aguacate, cebolla, pimiento, tomate y hierbita.", "dibujo": "ceviche", "foto": "", "fondo": "#c8553d", "agotado": false, "estrella": true, "categoria": "Ceviches"},
 
-    {"id": "encebollado", "mano_foto": "/fotos/mano10-encebollado.webp", "nombre": "Encebollado", "precio": 3.5, "desc": "Albacora, yuca y cebolla curtida. El que levanta a cualquiera.", "dibujo": "encebollado", "foto": "", "fondo": "#1f6f78", "agotado": false, "categoria": "Encebollados"},
+    {"id": "encebollado", "mano_foto": "/fotos/mano10-encebollado.webp", "nombre": "Encebollado", "precio": 3.5, "desc": "Albacora, yuca, cebolla y cilantro.", "dibujo": "encebollado", "foto": "", "fondo": "#1f6f78", "agotado": false, "categoria": "Encebollados"},
 
-    {"id": "encebollado-mixto-camaron", "nombre": "Encebollado mixto con camarón", "precio": 5, "desc": "", "dibujo": "encebollado", "foto": "", "fondo": "#2b4162", "agotado": false, "categoria": "Encebollados"},
+    {"id": "encebollado-mixto-camaron", "nombre": "Encebollado mixto con camarón", "precio": 5, "desc": "Albacora y camarones, con yuca, cebolla y cilantro.", "dibujo": "encebollado", "foto": "", "fondo": "#2b4162", "agotado": false, "categoria": "Encebollados"},
 
     {"id": "encebollado-junior", "nombre": "Encebollado junior", "precio": 2.5, "desc": "", "dibujo": "encebollado", "foto": "", "fondo": "#4f7f35", "agotado": false, "categoria": "Encebollados"},
 
-    {"id": "ceviche-camaron", "nombre": "Ceviche de camarón", "precio": 6.5, "desc": "", "dibujo": "ceviche", "foto": "", "fondo": "#d07a1e", "agotado": false, "categoria": "Ceviches"},
+    {"id": "ceviche-camaron", "nombre": "Ceviche de camarón", "precio": 6.5, "desc": "Camarones frescos, maní, aguacate, cebolla, pimiento, tomate y hierbita.", "dibujo": "ceviche", "foto": "", "fondo": "#d07a1e", "agotado": false, "categoria": "Ceviches"},
 
-    {"id": "ceviche-mixto", "nombre": "Ceviche mixto", "precio": 8.5, "desc": "", "dibujo": "ceviche", "foto": "", "fondo": "#7a3b2e", "agotado": false, "categoria": "Ceviches"},
+    {"id": "ceviche-mixto", "nombre": "Ceviche mixto", "precio": 8.5, "desc": "Pescado picudo encurtido, camarones frescos, salsa de maní, aguacate, cebolla, tomate, pimiento, cilantro y pepino.", "dibujo": "ceviche", "foto": "", "fondo": "#7a3b2e", "agotado": false, "categoria": "Ceviches"},
 
     {"id": "coca-cola", "tipo": "Gaseosas", "nombre": "Coca-Cola", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
 
-    {"id": "pepsi", "tipo": "Gaseosas", "nombre": "Pepsi", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+    {"id": "fanta", "tipo": "Gaseosas", "nombre": "Fanta", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "sprite", "tipo": "Gaseosas", "nombre": "Sprite", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
 
     {"id": "inca-kola", "tipo": "Gaseosas", "nombre": "Inca Kola", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
 
-    {"id": "fiora", "tipo": "Gaseosas", "nombre": "Fiora", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+    {"id": "fiora", "tipo": "Gaseosas", "nombre": "Fiora Fresa", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "fiora-manzana", "tipo": "Gaseosas", "nombre": "Fiora Manzana", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "pepsi", "tipo": "Gaseosas", "nombre": "Pepsi", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "7up", "tipo": "Gaseosas", "nombre": "7Up", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "jugo-maracuya", "tipo": "Jugos", "nombre": "Jugo de maracuyá", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "jugo-mora", "tipo": "Jugos", "nombre": "Jugo de mora", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
+
+    {"id": "jamaica", "tipo": "Jugos", "nombre": "Jamaica", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
 
     {"id": "fuze-tea", "tipo": "Otras bebidas", "nombre": "Fuze Tea", "precio": 1, "desc": "", "categoria": "Bebidas", "solo_carta": true, "agotado": false},
 

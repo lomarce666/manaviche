@@ -322,6 +322,14 @@ body.conCarta #cartaBtn,body.conCarta #promo,body.conCarta #ayudaBtn{visibility:
 /* Página de bebidas y adicionales (después del último plato) */
 .masPag{position:relative;z-index:50;scroll-snap-align:start;min-height:100vh;min-height:100svh;background:var(--fondoMas,#0d3b4f);color:var(--crema);padding:calc(78px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
 .masPag:empty{display:none}
+/* Adicionales (chifle, pan) debajo de cada plato */
+.adicP{margin-top:12px;display:flex;flex-direction:column;gap:6px;max-width:330px}
+.adicT{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.adicF{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:14px;padding:5px 6px 5px 12px}
+.adicF b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adicF .adicPr{font-weight:900;font-size:14px}
+.adicF .pedir{padding:7px 11px;font-size:13px;border-width:1.5px;white-space:nowrap}
+.adicF .quitar{width:30px;height:30px;font-size:18px}
 /* Botón y ventanita "Agregar acompañante" */
 .acomp{margin-top:14px;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;background:rgba(255,255,255,.14);border:1.5px dashed rgba(255,253,245,.55);color:var(--crema);border-radius:16px;padding:9px 16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .acomp small{font-size:12px;font-weight:600;opacity:.75}
@@ -679,7 +687,8 @@ const nodos = ESCENA.map((p,i)=>{
         <span class="precio">${precioTxt(p.precio)}</span>
         ${p.agotado ? `<span class="agotado">Agotado hoy</span>` : `<button class="quitar clic" data-menos="${p.i}" aria-label="Quitar uno" hidden>−</button><button class="pedir clic" data-i="${p.i}">Agregar +</button>`}
       </div>
-      ${PLATOS.some(x => x.solo_carta && !x.llevar_de && !x.agotado) ? `<button class="acomp clic" data-acomp>🥤🍟 Agregar acompañante <small>bebidas y adicionales</small></button>` : ""}
+      ${(() => { const ad = PLATOS.filter(x => x.solo_carta && !x.llevar_de && x.categoria === "Adicionales");
+        return ad.length ? `<div class="adicP"><span class="adicT">Agrégale:</span>${ad.map(x => `<div class="adicF"><b>${({ chifles: "🍌", pan: "🥖" })[x.id] || "➕"} ${x.nombre}</b><span class="adicPr">${precioTxt(x.precio)}</span>${x.agotado ? `<span class="agotado">Agotado</span>` : `<button class="quitar clic" data-menos="${x.i}" aria-label="Quitar uno" hidden>−</button><button class="pedir clic" data-i="${x.i}">Agregar +</button>`}</div>`).join("")}</div>` : ""; })()}
     </div>`;
   platosBox.appendChild(el);
   puntos.appendChild(document.createElement("i"));
@@ -1088,6 +1097,7 @@ ayudaPanel.addEventListener("click", async e=>{
 });
 
 /* ---------- Ventanita "Agregar acompañante" ---------- */
+
 const acomp = { tab: "Bebidas", tipo: "" };
 function pintarAcomp(){
   const L = PLATOS.filter(p => p.solo_carta && !p.llevar_de && (p.categoria || "") === acomp.tab);

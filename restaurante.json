@@ -21,7 +21,7 @@
 
     {"id": "encebollado-mixto-camaron", "nombre": "Encebollado mixto con camarón", "precio": 5, "desc": "Albacora y camarones, con yuca, cebolla y cilantro.", "dibujo": "encebollado", "foto": "", "fondo": "#2b4162", "agotado": false, "categoria": "Encebollados"},
 
-    {"id": "encebollado-junior", "nombre": "Encebollado junior", "precio": 2.5, "desc": "", "dibujo": "encebollado", "foto": "", "fondo": "#4f7f35", "agotado": false, "categoria": "Encebollados"},
+    {"id": "encebollado-junior", "nombre": "Encebollado junior", "precio": 2.5, "desc": "Albacora, yuca, cebolla y cilantro. Porción pequeña.", "dibujo": "encebollado", "foto": "", "fondo": "#4f7f35", "agotado": false, "categoria": "Encebollados"},
 
     {"id": "ceviche-camaron", "nombre": "Ceviche de camarón", "precio": 6.5, "desc": "Camarones frescos, maní, aguacate, cebolla, pimiento, tomate y hierbita.", "dibujo": "ceviche", "foto": "", "fondo": "#d07a1e", "agotado": false, "categoria": "Ceviches"},
 

@@ -318,8 +318,32 @@ body.conCarta #cartaBtn,body.conCarta #promo,body.conCarta #ayudaBtn{visibility:
 .reparto summary{font-weight:900;font-size:14px;color:#0d3b4f;cursor:pointer}
 .reparto li{font-size:14px}
 /* Página de bebidas y adicionales (después del último plato) */
-#masMenu{position:relative;z-index:50;scroll-snap-align:start;min-height:100vh;min-height:100svh;background:var(--fondoMas,#0d3b4f);color:var(--crema);padding:calc(78px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
-#masMenu:empty{display:none}
+.masPag{position:relative;z-index:50;scroll-snap-align:start;min-height:100vh;min-height:100svh;background:var(--fondoMas,#0d3b4f);color:var(--crema);padding:calc(78px + env(safe-area-inset-top)) 18px calc(120px + env(safe-area-inset-bottom))}
+.masPag:empty{display:none}
+/* Botón y ventanita "Agregar acompañante" */
+.acomp{margin-top:14px;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;background:rgba(255,255,255,.14);border:1.5px dashed rgba(255,253,245,.55);color:var(--crema);border-radius:16px;padding:9px 16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.acomp small{font-size:12px;font-weight:600;opacity:.75}
+#acompSombra{position:fixed;inset:0;z-index:94;background:rgba(0,0,0,.5)}
+#acompHoja{position:fixed;left:0;right:0;bottom:0;z-index:95;max-width:560px;margin:0 auto;max-height:78vh;overflow-y:auto;background:#fffaf0;color:#1d1d1f;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.35);animation:subeAcomp .28s cubic-bezier(.2,1,.3,1)}
+@keyframes subeAcomp{from{transform:translateY(100%)}}
+#acompHoja .agarre{width:44px;height:5px;border-radius:9px;background:#d9cfbd;margin:0 auto 8px}
+#acompHoja .cab{display:flex;justify-content:space-between;align-items:center}
+#acompHoja h3{font-size:19px;font-weight:900;color:#0d3b4f}
+#acompHoja .x{width:36px;height:36px;border-radius:50%;border:none;background:#efe7d8;font-size:20px;cursor:pointer}
+#acompHoja .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
+#acompHoja .tabs button{border:none;border-radius:12px;padding:12px 6px;font:inherit;font-weight:900;font-size:14px;background:#efe7d8;color:#1d1d1f;cursor:pointer}
+#acompHoja .tabs button.on{background:#0d3b4f;color:#fff}
+#acompHoja .tipos{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
+#acompHoja .tipos button{flex:none;border:1.5px solid #d9cfbd;background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+#acompHoja .tipos button.on{background:#ffd166;border-color:#ffd166}
+#acompHoja .fila2{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed #e2d8c6}
+#acompHoja .fila2 b{flex:1;font-size:15px}
+#acompHoja .fila2 .pr{font-weight:900;color:#0d3b4f;white-space:nowrap}
+#acompHoja .pedir{border:none;background:#0d3b4f;color:#fff;border-radius:99px;padding:9px 13px;font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+#acompHoja .pedir.listo{background:#179c4a}
+#acompHoja .quitar{width:34px;height:34px;font-size:20px}
+#acompHoja .ago{font-size:13px;font-weight:800;color:#a8242f}
+#acompHoja .listoB{width:100%;margin-top:14px;border:none;border-radius:14px;padding:15px;font:inherit;font-size:16px;font-weight:900;background:#ffd166;color:#1d1d1f;cursor:pointer}
 #finMenu{position:relative;z-index:50;scroll-snap-align:start;min-height:100vh;min-height:100svh;background:var(--fondoMas,#0d3b4f);color:var(--crema);display:flex;align-items:center;justify-content:center;text-align:center;padding:90px 24px calc(120px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12)}
 #finMenu:empty{display:none}
 #finMenu .emoji{font-size:56px;line-height:1}
@@ -328,22 +352,24 @@ body.conCarta #cartaBtn,body.conCarta #promo,body.conCarta #ayudaBtn{visibility:
 #finMenu .wa{margin-top:18px;display:inline-block}
 #finMenu .dir{margin-top:30px;opacity:1}
 #finMenu .dir .verUbi{background:var(--crema);color:#0d3b4f !important}
-#masMenu .mmGrupo + .mmGrupo{margin-top:22px}
-#masMenu h3{font-size:clamp(26px,8vw,36px);font-weight:900;text-transform:uppercase;line-height:1;color:var(--crema)}
-#masMenu .mmSub{font-size:14px;opacity:.75;margin:4px 0 10px}
+.masPag .mmGrupo{margin-top:18px}.masPag .mmGrupo:first-child{margin-top:0}
+.masPag h3{font-size:clamp(26px,8vw,36px);font-weight:900;text-transform:uppercase;line-height:1;color:var(--crema)}
+.masPag .mmSub{font-size:14px;opacity:.75;margin:4px 0 10px}
 /* Dos columnas: así entran las bebidas y debajo los adicionales */
-#masMenu .mmTipo{margin:14px 0 8px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--amarillo)}
+.masPag .mmTipo{margin:14px 0 8px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--amarillo)}
 #carta .cpTipo{margin:10px 0 0;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:#a8742a}
-#masMenu .mmLista{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#masMenu .mm{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
-#masMenu .mm .nm b{display:block;font-size:16px;line-height:1.15}
-#masMenu .mm .nm small{opacity:.7;font-size:12px}
-#masMenu .mm .pr{display:inline-block;align-self:flex-start;background:var(--amarillo);color:#1d1d1f;font-weight:900;font-size:15px;padding:2px 10px;border-radius:8px}
-#masMenu .mm .bts{display:flex;gap:6px;margin-top:auto}
-#masMenu .pedir{flex:1;border:2px solid var(--crema);background:transparent;color:var(--crema);border-radius:99px;padding:8px 6px;font:inherit;font-size:13px;font-weight:800;white-space:nowrap}
-#masMenu .pedir.listo{background:var(--crema);color:#1d1d1f}
-#masMenu .quitar{width:36px;height:36px;font-size:22px;flex:none}
-#masMenu .ago{font-size:13px;font-weight:800;color:#ffb3b8}
+.masPag .mmLista{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.masPag .mm{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px;display:grid;grid-template-columns:1fr auto;gap:8px 6px;align-items:start}
+.masPag .mm .nm{min-width:0}.masPag .mm .bts{grid-column:1/-1}
+.masPag .mm .nm b{display:block;font-size:16px;line-height:1.15}
+.masPag .mm .nm small{opacity:.7;font-size:12px}
+.masPag .mm .pr{display:inline-block;align-self:start;background:var(--amarillo);color:#1d1d1f;font-weight:900;font-size:15px;padding:2px 10px;border-radius:8px}
+.masPag .mm .bts{display:flex;gap:6px;margin-top:auto}
+.masPag .pedir{flex:1;border:2px solid var(--crema);background:transparent;color:var(--crema);border-radius:99px;padding:8px 6px;font:inherit;font-size:13px;font-weight:800;white-space:nowrap}
+.masPag .pedir.listo{background:var(--crema);color:#1d1d1f;font-size:12px}
+.masPag .pedir{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.masPag .quitar{width:36px;height:36px;font-size:22px;flex:none}
+.masPag .ago{font-size:13px;font-weight:800;color:#ffb3b8}
 /* Gracias + reseña */
 .estrellas{font-size:34px;letter-spacing:4px;margin-top:6px}
 
@@ -457,7 +483,10 @@ body.conCarta #cartaBtn,body.conCarta #promo,body.conCarta #ayudaBtn{visibility:
 <div id="pista"></div>
 
 <!-- Después del último plato: bebidas y adicionales en una sola página -->
-<section id="masMenu" aria-label="Bebidas y adicionales"></section>
+<section id="masMenu" class="masPag" aria-label="Bebidas y adicionales"></section>
+<!-- Ventanita "Agregar acompañante" (se abre desde cada plato) -->
+<div id="acompSombra" hidden></div>
+<div id="acompHoja" role="dialog" aria-label="Agregar acompañante" hidden></div>
 <!-- Última página: ¿Ya se te antojó? + WhatsApp + ubicación -->
 <section id="finMenu" aria-label="Contacto"></section>
 
@@ -645,6 +674,7 @@ const nodos = ESCENA.map((p,i)=>{
         <span class="precio">${precioTxt(p.precio)}</span>
         ${p.agotado ? `<span class="agotado">Agotado hoy</span>` : `<button class="quitar clic" data-menos="${p.i}" aria-label="Quitar uno" hidden>−</button><button class="pedir clic" data-i="${p.i}">Agregar +</button>`}
       </div>
+      ${PLATOS.some(x => x.solo_carta && !x.llevar_de && !x.agotado) ? `<button class="acomp clic" data-acomp>🥤🍟 Agregar acompañante <small>bebidas y adicionales</small></button>` : ""}
     </div>`;
   platosBox.appendChild(el);
   puntos.appendChild(document.createElement("i"));
@@ -1037,6 +1067,30 @@ ayudaPanel.addEventListener("click", async e=>{
   else { $("#ayudaMsg").innerHTML = `No se pudo enviar. <a href="${wa(`Mesa ${mesa}: por favor ${tipo === "cuenta" ? "la cuenta" : "un mesero"}`)}" target="_blank" rel="noopener">Avisar por WhatsApp</a> o llama al mesero.`; }
 });
 
+/* ---------- Ventanita "Agregar acompañante" ---------- */
+const acomp = { tab: "Bebidas", tipo: "" };
+function pintarAcomp(){
+  const L = PLATOS.filter(p => p.solo_carta && !p.llevar_de && (p.categoria || "") === acomp.tab);
+  const tipos = acomp.tab === "Bebidas" ? TIPOS_BEB.filter(t => L.some(p => tipoDe(p) === t)) : [];
+  if (tipos.length && !tipos.includes(acomp.tipo)) acomp.tipo = tipos[0];
+  const ver = tipos.length ? L.filter(p => tipoDe(p) === acomp.tipo) : L;
+  $("#acompHoja").innerHTML = `<div class="agarre"></div>
+    <div class="cab"><h3>➕ Agregar acompañante</h3><button class="x" data-acompcerrar aria-label="Cerrar">×</button></div>
+    <div class="tabs">${["Bebidas", "Adicionales"].filter(c => PLATOS.some(p => p.solo_carta && !p.llevar_de && p.categoria === c)).map(c => `<button data-acomptab="${c}" class="${acomp.tab === c ? "on" : ""}">${c === "Bebidas" ? "🥤" : "🍟"} ${c}</button>`).join("")}</div>
+    ${tipos.length > 1 ? `<div class="tipos">${tipos.map(t => `<button data-acomptipo="${t}" class="${acomp.tipo === t ? "on" : ""}">${ICO_TIPO[t]} ${t}</button>`).join("")}</div>` : ""}
+    ${ver.map(p => { const q = carrito[p.i] || 0; return `<div class="fila2"><b>${p.nombre}</b><span class="pr">${precioTxt(p.precio)}</span>
+      ${p.agotado ? `<span class="ago">Agotado</span>` : `<button class="quitar" data-menos="${p.i}" aria-label="Quitar uno"${q ? "" : " hidden"}>−</button><button class="pedir${q ? " listo" : ""}" data-i="${p.i}">${q ? `Agregado ✓ (${q})` : "Agregar +"}</button>`}</div>`; }).join("")}
+    <button class="listoB" data-acompcerrar>Listo ✓</button>`;
+}
+function abrirAcomp(){ acomp.tab = "Bebidas"; pintarAcomp(); $("#acompSombra").hidden = false; $("#acompHoja").hidden = false; }
+function cerrarAcomp(){ $("#acompSombra").hidden = true; $("#acompHoja").hidden = true; }
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-acomp]")){ abrirAcomp(); return; }
+  if (e.target.closest("[data-acompcerrar]") || e.target.id === "acompSombra"){ cerrarAcomp(); return; }
+  const t = e.target.closest("[data-acomptab]"); if (t){ acomp.tab = t.dataset.acomptab; pintarAcomp(); return; }
+  const k = e.target.closest("[data-acomptipo]"); if (k){ acomp.tipo = k.dataset.acomptipo; pintarAcomp(); return; }
+});
+
 /* ---------- Forma de pago ---------- */
 // El cliente ya no elige cómo paga: eso se decide en caja al cobrar (efectivo o transferencia)
 function pintarPago(){}
@@ -1087,11 +1141,20 @@ for (let i = 0; i < ESCENA.length + (MAS.length ? 1 : 2); i++){ const d = docume
 if (MAS.length){
   $("#final").style.display = "none";
   $("#masMenu").style.setProperty("--fondoMas", FONDO_INICIO);
+  // Bebidas y adicionales en 2 páginas, para que no quede todo amontonado:
+  // página 1 = el primer tipo de bebida (Gaseosas); página 2 = el resto de bebidas y los adicionales
   const ICO_CAT = { Bebidas: "🥤", Adicionales: "🍟" }, SUB_CAT = { Bebidas: "Para acompañar tu plato", Adicionales: "Agrégale algo más" };
-  $("#masMenu").innerHTML = MAS_CATS.map(c => `<div class="mmGrupo"><h3>${ICO_CAT[c] || "🍽️"} ${c}</h3>${SUB_CAT[c] ? `<div class="mmSub">${SUB_CAT[c]}</div>` : ""}
-    ${subgrupos(MAS.filter(p => (p.categoria || "Otros") === c), c).map(([t, L]) => `${t ? `<h4 class="mmTipo">${ICO_TIPO[t]} ${t}</h4>` : ""}<div class="mmLista">${L.map(p => `<div class="mm"><div class="nm"><b>${p.nombre}</b>${p.desc ? `<small>${p.desc}</small>` : ""}</div>
+  const tarjeta = p => `<div class="mm"><div class="nm"><b>${p.nombre}</b>${p.desc ? `<small>${p.desc}</small>` : ""}</div>
       <span class="pr">${precioTxt(p.precio)}</span>
-      <div class="bts">${p.agotado ? `<span class="ago">🚫 Agotado</span>` : `<button class="quitar" data-menos="${p.i}" aria-label="Quitar uno" hidden>−</button><button class="pedir" data-i="${p.i}">Agregar +</button>`}</div></div>`).join("")}</div>`).join("")}</div>`).join("")
+      <div class="bts">${p.agotado ? `<span class="ago">🚫 Agotado</span>` : `<button class="quitar" data-menos="${p.i}" aria-label="Quitar uno" hidden>−</button><button class="pedir" data-i="${p.i}">Agregar +</button>`}</div></div>`;
+  const bloques = [];
+  MAS_CATS.forEach(c => subgrupos(MAS.filter(p => (p.categoria || "Otros") === c), c).forEach(([t, L], k) => bloques.push({ c, t, L, primero: k === 0 })));
+  const pag1 = bloques.length > 1 && bloques[0].c === "Bebidas" ? [bloques[0]] : bloques, pag2 = pag1 === bloques ? [] : bloques.slice(1);
+  const pintarPag = B => B.map((x, k) => `${x.primero || k === 0 ? `<div class="mmGrupo"><h3>${ICO_CAT[x.c] || "🍽️"} ${x.c}</h3>${x.primero && SUB_CAT[x.c] ? `<div class="mmSub">${SUB_CAT[x.c]}</div>` : ""}</div>` : ""}
+    ${x.t ? `<h4 class="mmTipo">${ICO_TIPO[x.t]} ${x.t}</h4>` : ""}<div class="mmLista">${x.L.map(tarjeta).join("")}</div>`).join("");
+  $("#masMenu").innerHTML = pintarPag(pag1);
+  if (pag2.length){ const sec = document.createElement("section"); sec.className = "masPag"; sec.id = "masMenu2"; sec.setAttribute("aria-label", "Más bebidas y adicionales");
+    sec.innerHTML = pintarPag(pag2); sec.style.setProperty("--fondoMas", FONDO_INICIO); $("#masMenu").after(sec); }
 ;
   $("#finMenu").innerHTML = `<div class="mmFin"><div class="emoji">😋</div><b>¿Ya se te antojó?</b><p>Escríbenos y te lo tenemos listo.</p><a class="wa" href="${$("#waFinal").href}" target="_blank" rel="noopener">💬 Pedir por WhatsApp</a><div class="dir">${$("#dir").innerHTML}</div></div>`;
   $("#finMenu").style.setProperty("--fondoMas", FONDO_INICIO);

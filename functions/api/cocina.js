@@ -21,6 +21,9 @@
 
 import { hoyEcuador, prepararTablas, jornadaAbierta, resumenJornada, detalleCuenta, cartaEfectiva, cobrarCuenta, anularPedido, CUENTA_VENCE, responder,
   cuentaAbierta, contar, limpiar, sinBasura, enviarTelegram } from "../_db.js";
+import { prepararPush, llavesPush, avisarPush } from "../_push.js";
+// Manda el aviso sin hacer esperar al mesero (si Cloudflare lo permite, termina después de responder)
+const enSegundoPlano = (ctx, p) => { if (ctx && ctx.waitUntil) ctx.waitUntil(p); else return p; };
 
 const METODOS = ["Efectivo", "Transferencia"];          // el local no acepta tarjeta
 
@@ -36,12 +39,18 @@ function autorizado(request, env) {
   return null;
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(ctx) {
+  const { request, env } = ctx;
   const no = autorizado(request, env); if (no) return no;
   const DB = env.DB; await prepararTablas(DB);
   const url = new URL(request.url);
 
   // Carpeta de días guardados
+  // Llave pública para que el celular se suscriba a las notificaciones
+  if (url.searchParams.get("vapid")) {
+    await prepararPush(DB);
+    return responder(200, { ok: true, publica: (await llavesPush(DB)).publica });
+  }
   if (url.searchParams.get("dias")) {
     const { results } = await DB.prepare(
       "SELECT id, fecha, abierta, cerrada, n, total FROM jornadas WHERE cerrada IS NOT NULL ORDER BY fecha DESC, cerrada DESC LIMIT 1200"
@@ -125,7 +134,8 @@ export async function onRequestGet({ request, env }) {
   });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(ctx) {
+  const { request, env } = ctx;
   const no = autorizado(request, env); if (no) return no;
   const DB = env.DB; await prepararTablas(DB);
   let d; try { d = await request.json(); } catch { return responder(400, { ok: false, error: "Datos inválidos" }); }
@@ -176,7 +186,6 @@ export async function onRequestPost({ request, env }) {
     const cliente = String(d.cliente ?? "").replace(/[<>]/g, "").slice(0, 60).trim();
     if (para === "telefono" && cliente.length < 2) return responder(400, { ok: false, error: "Escribe el nombre o número del cliente" });
     const pago = null;                                            // cómo pagan lo marca la caja al cobrar
-    if (para === "telefono" && !pago) return responder(400, { ok: false, error: "Elige cómo va a pagar" });
     const ahora = Date.now();
     const { numero, totalDia } = await contar(DB, j.id, total);
     let c;
@@ -204,12 +213,36 @@ export async function onRequestPost({ request, env }) {
       t += `\n\n📊 Hoy van <b>${numero}</b> pedidos · $${Number(totalDia).toFixed(2)} vendidos`;
       await enviarTelegram(TOKEN, CHAT, t);
     } catch (e) { console.log("Telegram mesero:", String(e)); }
+    // A caja: pedido por teléfono, o platos agregados a una mesa que ya le mandaron
+    if (para === "telefono" || c.enviada) await enSegundoPlano(ctx, avisarPush(env, "caja", {
+      titulo: para === "telefono" ? `📞 Pedido por teléfono${cliente ? " · " + cliente : ""}` : `🆕 Mesa ${mesa} agregó platos`,
+      cuerpo: items.map((it) => `${it.cantidad} x ${it.nombre}`).join(", ").slice(0, 140) + ` · $${total.toFixed(2)}`, url: "/caja", tag: "caja-" + c.id + "-" + ahora }, new URL(request.url).origin));
     return responder(200, { ok: true, numero, total, cuenta: { id: c.id, total: rr.total } });
+  }
+
+  // ---- Notificaciones: guardar / quitar este celular ----
+  if (d.accion === "push_sub") {
+    const endpoint = String(d.endpoint ?? ""), rol = d.rol === "caja" ? "caja" : "mesero";
+    if (!endpoint.startsWith("https://") || endpoint.length > 1000) return responder(400, { ok: false, error: "Suscripción no válida" });
+    await prepararPush(DB);
+    await DB.prepare("INSERT INTO push_subs (endpoint, rol, creado) VALUES (?1, ?2, ?3) ON CONFLICT(endpoint) DO UPDATE SET rol = ?2").bind(endpoint, rol, Date.now()).run();
+    if (d.prueba) await avisarPush(env, rol, { titulo: "🔔 Notificaciones activadas", cuerpo: rol === "caja" ? "Te avisaremos cuando una mesa esté lista para cobrar." : "Te avisaremos cuando llegue un pedido.", url: "/" + rol, tag: "prueba" }, new URL(request.url).origin);
+    return responder(200, { ok: true });
+  }
+  if (d.accion === "push_quitar") {
+    await prepararPush(DB);
+    await DB.prepare("DELETE FROM push_subs WHERE endpoint = ?1").bind(String(d.endpoint ?? "")).run();
+    return responder(200, { ok: true });
   }
 
   // ---- Mandar la cuenta a caja para que cobren (o sacarla si fue por error) ----
   if (d.accion === "enviar_caja" || d.accion === "devolver_caja") {
     const r = await DB.prepare("UPDATE cuentas SET enviada = ?2 WHERE id = ?1 AND cerrada IS NULL").bind(Number(d.id), d.accion === "enviar_caja" ? Date.now() : null).run();
+    if (d.accion === "enviar_caja" && r.meta && r.meta.changes) {
+      const c = await DB.prepare("SELECT mesa, total, cliente FROM cuentas WHERE id = ?1").bind(Number(d.id)).first();
+      if (c) await enSegundoPlano(ctx, avisarPush(env, "caja", { titulo: c.mesa < 0 ? `📞 Pedido de ${c.cliente || "teléfono"} para cobrar` : `💵 Mesa ${c.mesa} lista para cobrar`,
+        cuerpo: `Total: $${Number(c.total).toFixed(2)}`, url: "/caja", tag: "cuenta-" + d.id }, new URL(request.url).origin));
+    }
     return responder(200, { ok: true, cambio: r.meta ? r.meta.changes : null });
   }
 

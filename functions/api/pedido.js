@@ -19,7 +19,9 @@
 import { hoyEcuador, prepararTablas, jornadaAbierta, cuentaAbierta, cartaEfectiva, mesaAutorizada, responder, limpiar, sinBasura, contar, deshacer, enviarTelegram } from "../_db.js";
 
 // Evita que alguien meta código raro en el mensaje
-export async function onRequestPost({ request, env }) {
+import { avisarPush } from "../_push.js";
+export async function onRequestPost(ctx) {
+  const { request, env } = ctx;
   let TOKEN = sinBasura(env.TELEGRAM_TOKEN);
   if (TOKEN.toLowerCase().startsWith("bot")) TOKEN = TOKEN.slice(3);
 
@@ -148,6 +150,15 @@ export async function onRequestPost({ request, env }) {
       motivo: `${j.error_code ?? ""} ${j.description ?? ""}`.trim(),
       nuevo_chat_id: j.parameters?.migrate_to_chat_id,
     });
+  }
+  // Aviso al celular del mesero (aunque esté bloqueado)
+  if (id != null) {
+    const aviso = tipo === "pedido"
+      ? { titulo: `🍽️ Mesa ${mesa}: ${cuenta && cuenta.pedidos > 1 ? "pedido adicional" : "nuevo pedido"}`, cuerpo: items.map((it) => `${it.cantidad} x ${it.nombre}`).join(", ").slice(0, 140), tag: "pedido-" + id }
+      : tipo === "cuenta" ? { titulo: `🧾 Mesa ${mesa} pide la cuenta`, cuerpo: cuenta ? `Total: $${cuenta.total.toFixed(2)}` : "", tag: "aviso-" + id }
+      : { titulo: `🙋 Mesa ${mesa} llama al mesero`, cuerpo: "", tag: "aviso-" + id };
+    const p = avisarPush(env, "mesero", { ...aviso, url: "/mesero" }, new URL(request.url).origin);
+    if (ctx.waitUntil) ctx.waitUntil(p); else await p;
   }
   // Carrito compartido de la mesa: se vacía para todos y se avisa quién envió el pedido
   if (tipo === "pedido" && datos.compartido && env.DB) {

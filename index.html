@@ -669,7 +669,7 @@ const nodos = ESCENA.map((p,i)=>{
   const el = document.createElement("div");
   el.className = "plato";
   el.innerHTML = `
-    <div class="mano ${lado}${p.mano_foto ? " conFoto" : ""}"><div class="flotar" style="animation-delay:-${i*0.5}s">${p.mano_foto ? `<img class="manoFoto${/mano5-/.test(p.mano_foto) ? " viejo" : /mano11-/.test(p.mano_foto) ? " vertical" : /mano1\d-/.test(p.mano_foto) ? " completo" : ""}" src="${p.mano_foto}" alt="${p.nombre}" decoding="async"${i ? ` loading="lazy"` : ""}>` : manoSVG(p.comida, p.foto, i)}</div></div>
+    <div class="mano ${lado}${p.mano_foto ? " conFoto" : ""}"><div class="flotar" style="animation-delay:-${i*0.5}s">${p.mano_foto ? `<img class="manoFoto${/mano5-/.test(p.mano_foto) ? " viejo" : /mano1[12]-/.test(p.mano_foto) ? " vertical" : /mano1\d-/.test(p.mano_foto) ? " completo" : ""}" src="${p.mano_foto}" alt="${p.nombre}" decoding="async"${i ? ` loading="lazy"` : ""}>` : manoSVG(p.comida, p.foto, i)}</div></div>
     <div class="texto">
       ${p.estrella ? `<div class="estrellaTag">⭐ PLATO ESTRELLA</div>` : ""}
       <div class="num">${String(i+1).padStart(2,"0")} / ${String(ESCENA.length).padStart(2,"0")}</div>

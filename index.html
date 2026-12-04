@@ -723,6 +723,8 @@ const llevarDe = i => idxDe.get(PLATOS[i].id + "~llevar");     // índice de su 
 let cuentaMesa = null;
 let miPago = "", pagoServidor = "";        // (ya no se usa: la forma de pago se elige en caja)
 let COMPARTIDO = false, versionMesa = -1, lineasMesa = [], personasMesa = [], ultimoVisto = 0, ultimoPing = 0, cargadoMesa = false, enVuelo = 0;
+// Para que un botón no "se marque y se desmarque": cambios propios en camino y la mejor respuesta de esa tanda
+let cambiosLocales = 0, mejorRespuesta = null;
 
 function aplicarMesa(e, desdeServidor){
   if (!e || !e.ok) return;
@@ -768,14 +770,24 @@ async function consultarMesa(){
   } catch(e){ return null; }
 }
 async function cambiarMesa(plato, delta){
-  enVuelo++;
+  enVuelo++; cambiosLocales++;
+  let fallo = false;
   try {
     const r = await fetch("/api/mesa", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mesa: MESA_QR, k: CLAVE_QR, yo: YO, nombre: miNombre, plato, delta }) });
     const j = await r.json();
-    if (j.ok) aplicarMesa(j, true); else { avisar(j.error || "No se pudo actualizar"); aplicarMesa(await consultarMesa(), true); }
-  } catch(e){ avisar("Sin conexión, intenta de nuevo"); }
-  finally { enVuelo--; }
+    // Si tocaron varias veces seguido, las respuestas pueden llegar en desorden: se guarda la más nueva
+    // y se aplica recién cuando terminan todas (antes la primera respuesta regresaba el botón atrás)
+    if (j.ok){ if (!mejorRespuesta || j.version >= mejorRespuesta.version) mejorRespuesta = j; }
+    else { fallo = true; avisar(j.error || "No se pudo actualizar"); }
+  } catch(e){ fallo = true; avisar("Sin conexión, intenta de nuevo"); }
+  finally {
+    enVuelo--; cambiosLocales++;
+    if (enVuelo === 0){
+      const m = mejorRespuesta; mejorRespuesta = null;
+      if (fallo) aplicarMesa(await consultarMesa(), true); else if (m) aplicarMesa(m, true);
+    }
+  }
 }
 function pintarCompartido(){
   if (!COMPARTIDO) return;
@@ -797,8 +809,11 @@ function quienesPidieron(i){
   COMPARTIDO = true;
   ultimoVisto = e.ultimo ? e.ultimo.cuando : 1;
   aplicarMesa(e, true); pintarCompartido();
-  setInterval(async ()=>{ if (!document.hidden){ const x = await consultarMesa(); if (x){ aplicarMesa(x, "consulta"); pintarCompartido(); } } }, 3000);
-  document.addEventListener("visibilitychange", async ()=>{ if (!document.hidden){ ultimoPing = 0; aplicarMesa(await consultarMesa(), true); pintarCompartido(); } });
+  setInterval(async ()=>{ if (!document.hidden){
+    const c0 = cambiosLocales; const x = await consultarMesa();
+    if (x && c0 === cambiosLocales && !enVuelo){ aplicarMesa(x, "consulta"); pintarCompartido(); }   // si tocaron algo mientras tanto, esta consulta ya es vieja
+  } }, 3000);
+  document.addEventListener("visibilitychange", async ()=>{ if (!document.hidden){ ultimoPing = 0; const c0 = cambiosLocales; const x = await consultarMesa(); if (c0 !== cambiosLocales || enVuelo) return; aplicarMesa(x, true); pintarCompartido(); } });
 })();
 
 // Avisos cuando cambia el estado de un pedido, y "gracias" cuando cobran la cuenta

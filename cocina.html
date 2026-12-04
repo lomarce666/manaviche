@@ -887,12 +887,25 @@ function mostrarAviso(p){
 }
 
 /* ---------- Leer pedidos ---------- */
+// Botones que "se marcaban y se desmarcaban": mientras un cambio se está guardando, la actualización
+// automática (cada 3 s) traía lo de antes y lo pisaba. Ahora, si hubo un cambio durante la actualización,
+// esa actualización se descarta y la siguiente ya trae lo guardado.
+let escribiendo = 0, versionLocal = 0;
+const fetchBase = window.fetch.bind(window);
+window.fetch = async (url, op) => {
+  const escritura = String(url).startsWith("/api/cocina") && op && op.method && op.method !== "GET";
+  if (escritura){ escribiendo++; versionLocal++; }
+  try { return await fetchBase(url, op); }
+  finally { if (escritura){ escribiendo--; versionLocal++; } }
+};
 async function cargar(){
   try {
+    const v0 = versionLocal;
     const r = await fetch("/api/cocina", { headers: { "x-clave": CLAVE }, cache: "no-store" });
     if (r.status === 401){ if ($("#panel").style.display === "block") sacarPorClave(); return "clave"; }
     const j = await r.json();
     if (!j.ok) throw new Error(j.error);
+    if (escribiendo > 0 || v0 !== versionLocal) return true;      // llegó vieja: no tocar lo que el mesero acaba de marcar
     // Avisos nuevos de mesero / cuenta: notificación de 10 s con timbre de 3 s
     const nuevosAvisos = j.pedidos.filter(p => p.tipo !== "pedido" && !vistos.has(p.id) && !MODO_CAJA);
     j.pedidos.forEach(p => vistos.add(p.id));

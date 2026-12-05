@@ -16,6 +16,7 @@
 //  GET ?carta=1                    → carta con agotados/precios/plato del día
 //  GET ?stats=7                    → estadísticas de los últimos N días
 //  POST {accion:"plato", id, agotado?, precio?}   → cambiar un plato
+//  POST {accion:"llevar", id, i, dir:1|-1} → 1 plato de un pedido enviado pasa a "para llevar" (o vuelve)
 //  POST {accion:"promo", id, texto} / {accion:"promo"} → plato del día / quitarlo
 // =============================================================
 
@@ -322,6 +323,60 @@ export async function onRequestPost(ctx) {
     await DB.prepare("INSERT INTO ajustes (clave, valor, actualizado) VALUES ('promo', ?1, ?2) ON CONFLICT(clave) DO UPDATE SET valor = ?1, actualizado = ?2")
       .bind(JSON.stringify({ id: String(d.id), texto }), Date.now()).run();
     return responder(200, { ok: true });
+  }
+
+  // ---- Cambiar 1 plato de un pedido ya enviado a "para llevar" (dir 1) o devolverlo a normal (dir -1) ----
+  if (d.accion === "llevar") {
+    const id = Number(d.id), i = Math.floor(Number(d.i)), dir = Number(d.dir) === -1 ? -1 : 1;
+    const p = await DB.prepare("SELECT * FROM pedidos WHERE id = ?1 AND tipo = 'pedido'").bind(id).first();
+    if (!p) return responder(404, { ok: false, error: "Ese pedido no existe" });
+    if (p.cuenta != null) {
+      const c = await DB.prepare("SELECT cerrada FROM cuentas WHERE id = ?1").bind(p.cuenta).first();
+      if (c && c.cerrada != null) return responder(409, { ok: false, error: "Esa cuenta ya fue cobrada; ya no se puede cambiar" });
+    }
+    const items = JSON.parse(p.items || "[]");
+    const serv = (p.servidos ? JSON.parse(p.servidos) : []).slice(0, items.length);
+    for (let k = 0; k < items.length; k++) serv[k] = Number(serv[k]) || 0;
+    const it = items[i];
+    if (!it || !(it.cantidad >= 1)) return responder(400, { ok: false, error: "Datos inválidos" });
+    const R = await cartaEfectiva(env, request.url);
+    const rec = Number(R.recargo_llevar ?? 0.25);
+    let destino;                                    // nombre del plato al que pasa
+    if (dir === 1) {
+      const base = R.platos.find((x) => x.nombre === it.nombre && !x.llevar_de);
+      const ll = base && R.platos.find((x) => x.llevar_de === base.id);
+      if (!ll) return responder(400, { ok: false, error: "Ese producto no tiene versión para llevar" });
+      destino = ll.nombre;
+    } else {
+      const ll = R.platos.find((x) => x.nombre === it.nombre && x.llevar_de);
+      const base = ll && R.platos.find((x) => x.id === ll.llevar_de);
+      if (!base) return responder(400, { ok: false, error: "Ese plato no es para llevar" });
+      destino = base.nombre;
+    }
+    const precio = Math.round((Number(it.precio) + dir * rec) * 100) / 100;
+    const delta = Math.round((precio - Number(it.precio)) * 100) / 100;
+    // Sumar 1 al plato destino (o crearlo justo debajo) y restar 1 al de origen
+    let j = items.findIndex((x, k) => k !== i && x.nombre === destino && Math.abs(Number(x.precio) - precio) < 0.005);
+    if (j < 0) { items.splice(i + 1, 0, { nombre: destino, cantidad: 0, precio }); serv.splice(i + 1, 0, 0); j = i + 1; }
+    items[j].cantidad++;
+    if (serv[i] > 0 && serv[i] >= it.cantidad) { serv[i]--; serv[j]++; }       // si ya estaba servido, sigue servido
+    it.cantidad--;
+    if (it.cantidad <= 0) { items.splice(i, 1); serv.splice(i, 1); }
+    for (let k = 0; k < items.length; k++) serv[k] = Math.min(serv[k], items[k].cantidad);
+    // Quién pidió qué (cuenta por persona): pasa 1 del plato viejo al nuevo
+    let reparto = p.reparto ? JSON.parse(p.reparto) : null;
+    if (Array.isArray(reparto)) {
+      const r = reparto.find((x) => x.plato === it.nombre && x.q > 0);
+      if (r) { r.q--; const r2 = reparto.find((x) => x.plato === destino && x.n === r.n); if (r2) r2.q++; else reparto.push({ ...r, plato: destino, q: 1 }); reparto = reparto.filter((x) => x.todo || x.q > 0); }
+    }
+    const total = Math.round((Number(p.total) + delta) * 100) / 100, ahora = Date.now();
+    await DB.batch([
+      DB.prepare("UPDATE pedidos SET items = ?2, servidos = ?3, total = ?4, reparto = ?5, actualizado = ?6 WHERE id = ?1")
+        .bind(id, JSON.stringify(items), JSON.stringify(serv), total, reparto ? JSON.stringify(reparto) : null, ahora),
+      ...(p.jornada != null ? [DB.prepare("UPDATE jornadas SET total = total + ?2 WHERE id = ?1").bind(p.jornada, delta)] : []),
+      ...(p.cuenta != null ? [DB.prepare("UPDATE cuentas SET total = total + ?2, actualizada = ?3 WHERE id = ?1").bind(p.cuenta, delta, ahora)] : []),
+    ]);
+    return responder(200, { ok: true, items, servidos: serv, total });
   }
 
   // ---- Visto de cada plato servido: {accion:"servir", id, i, n} = del plato i ya se sirvieron n ----

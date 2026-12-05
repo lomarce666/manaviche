@@ -233,6 +233,13 @@ main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280
 .b-anular{display:block;margin:12px auto 0;background:none;color:#ff8a8a;font-size:13px;font-weight:700;text-decoration:underline;padding:4px}
 .fila .volver.anularL{color:#ff8a8a}
 .motivosA{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bLlevarP{display:block;width:100%;margin:8px 0 2px;padding:9px;border-radius:12px;border:1.5px dashed #6b7686;background:transparent;color:#cfd6df;font:inherit;font-size:13px;font-weight:800}
+.llLista{margin-top:10px}
+.llFila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px dashed #e2d8c6;font-size:15px}
+.llFila.esLl span{color:#0d3b4f}
+.llFila button{flex:none;padding:9px 12px;border-radius:99px;background:#0d3b4f;color:#fff;font:inherit;font-size:13px;font-weight:800}
+.llFila button.vuelve{background:#efe6d6;color:#3a332a}
+.llFila small{opacity:.5}
 .motivosA button{padding:8px 10px;border-radius:99px;background:#efe6d6;color:#3a332a;font-size:13px;font-weight:700}
 .motivosA button.on{background:#c0392b;color:#fff}
 .acciones button{flex:1;padding:12px;border-radius:14px;font-size:15px;font-weight:900}
@@ -1127,6 +1134,46 @@ async function cobrar(id, metodo, mesa){
   mostrarListo(`✅ ${mesa} cobrada`);
   cargar();
 }
+// Un pedido ya enviado: pasar 1 plato a "para llevar" (o devolverlo) por si el cliente se equivocó
+function pedidoPorId(id){
+  let p = [...(datos.pedidos || []), ...(datos.listos || [])].find(x => x.id === id);
+  if (!p) for (const c of datos.mesas || []){ const q = c.pedidos.find(x => x.id === id); if (q){ p = { ...q, mesa: c.mesa }; break; } }
+  return p;
+}
+let llevarP = null, llevarOcupado = false;
+async function abrirLlevarP(id){
+  const p = pedidoPorId(id); if (!p) return;
+  llevarP = id;
+  if (!cartaT){ abrirReporte(`<h3>🥡 Para llevar</h3><div class="hrs">Cargando…</div>`);
+    try { const j = await api("GET", null, "?carta=1"); if (j.ok){ cartaT = j.platos; recLlevar = Number(j.recargo_llevar ?? 0.25); } } catch(e){} }
+  if (!cartaT){ abrirReporte(`<h3>🥡 Para llevar</h3><div class="alerta">No se pudo cargar la carta. Revisa el internet.</div><button class="bGrande bGris" data-cerrar>Cerrar</button>`); return; }
+  pintarLlevarP(p);
+}
+function pintarLlevarP(p, error){
+  const base = n => cartaT.find(x => x.nombre === n && !x.llevar_de && cartaT.some(y => y.llevar_de === x.id));
+  const esLl = n => cartaT.find(x => x.nombre === n && x.llevar_de);
+  abrirReporte(`<h3>🥡 ¿Cuál era para llevar?</h3>
+    <div class="hrs" style="font-size:12px">Pedido #${p.numero ?? "—"} · ${esc(dondeTxt(p))} · Total <b>$${Number(p.total).toFixed(2)}</b></div>
+    <div class="alerta" style="background:#fff4e0;color:#7a4b00">Toca el plato que el cliente quiere para llevar. Se le suma <b>$${recLlevar.toFixed(2)}</b> de tarrina y caja ya lo ve en la cuenta.</div>
+    ${error ? `<div class="alerta">${esc(error)}</div>` : ""}
+    <div class="llLista">${p.items.map((it, i) => {
+      const ll = esLl(it.nombre), b = !ll && base(it.nombre);
+      return `<div class="llFila${ll ? " esLl" : ""}"><span><b>${it.cantidad} x</b> ${ll ? "🥡 " : ""}${esc(it.nombre)}</span>
+        ${b ? `<button data-llev="${i}" data-dir="1">🥡 Pasar 1 a llevar</button>` : ll ? `<button class="vuelve" data-llev="${i}" data-dir="-1">↩ Quitar para llevar</button>` : `<small>—</small>`}</div>`; }).join("")}</div>
+    <div class="botones"><button class="bGrande" data-cerrar style="background:#179c4a;color:#fff">Listo ✓</button></div>`);
+}
+$("#reporte").addEventListener("click", async e => {
+  const b = e.target.closest("[data-llev]"); if (!b || llevarP == null || llevarOcupado) return;
+  const p = pedidoPorId(llevarP); if (!p) return;
+  llevarOcupado = true; b.disabled = true; b.textContent = "Guardando…";
+  const j = await api("POST", { accion: "llevar", id: p.id, i: Number(b.dataset.llev), dir: Number(b.dataset.dir) }).catch(() => ({ ok: false, error: "Sin conexión" }));
+  llevarOcupado = false;
+  if (!j.ok){ pintarLlevarP(p, j.error || "No se pudo cambiar"); return; }
+  for (const L of [datos.pedidos || [], datos.listos || [], ...(datos.mesas || []).map(c => c.pedidos)])
+    L.forEach(x => { if (x.id === p.id){ x.items = j.items; x.servidos = j.servidos; x.total = j.total; } });
+  pintarLlevarP(pedidoPorId(p.id) || { ...p, items: j.items, total: j.total });
+  pintar(); cargar();
+});
 // Anular un pedido: pide el motivo y queda en el reporte del día
 function pedirAnular(id){
   let p = [...(datos.pedidos || []), ...(datos.listos || [])].find(x => x.id === id);
@@ -1356,7 +1403,7 @@ function pintarPreparados(){
         <div class="det" data-detalle="${p.id}">${p.items.map(it => `${it.cantidad} x ${esc(it.nombre)}`).join(", ")}
           <small>Pedido ${hora(p.creado)} · entregado ${hora(p.actualizado)}${p.pago ? ` · ${ICON_PAGO[p.pago] || ""} ${esc(p.pago)}` : ""}</small>
           <span class="ver">🧾 Ver detalle</span></div>
-        <div class="monto">$${Number(p.total).toFixed(2)}<button class="volver" data-id="${p.id}" data-estado="preparando">↩ Volver a pendientes</button>${p.cuenta_cerrada ? "" : `<button class="volver anularL" data-anular="${p.id}">🚫 Anular</button>`}</div>
+        <div class="monto">$${Number(p.total).toFixed(2)}<button class="volver" data-id="${p.id}" data-estado="preparando">↩ Volver a pendientes</button>${p.cuenta_cerrada || p.para === "telefono" ? "" : `<button class="volver" data-llevarp="${p.id}">🥡 Para llevar</button>`}${p.cuenta_cerrada ? "" : `<button class="volver anularL" data-anular="${p.id}">🚫 Anular</button>`}</div>
       </div>`).join("")}</div>`).join("") : `<div class="vacio"><b>🍽️</b>Todavía no hay pedidos preparados hoy</div>`}`;
 }
 
@@ -1411,6 +1458,7 @@ function pintar(){
       <div class="meta">${hora(p.creado)} · ${hace(p.creado)}${p.estado === "preparando" ? " · preparando" : ""}${tarde ? " · ⏰ demorado" : ""}</div>
       <ul class="items">${p.items.map((it, i) => `<li class="${serv[i] >= it.cantidad ? "hecho" : ""}"><span class="nmI"><b>${it.cantidad} x</b> ${esc(it.nombre)}</span>
         <span class="vistos">${Array.from({ length: Math.min(it.cantidad, 12) }, (_, k) => `<button class="visto${k < serv[i] ? " si" : ""}" data-servir="${p.id}" data-i="${i}" data-k="${k}" aria-label="Servido">✓</button>`).join("")}</span></li>`).join("")}</ul>
+      ${!MODO_CAJA && p.para !== "telefono" ? `<button class="bLlevarP" data-llevarp="${p.id}">🥡 ¿Alguno era para llevar?</button>` : ""}
       ${p.notas ? `<div class="nota">📝 ${esc(p.notas)}</div>` : ""}
       <div class="total">Total: $${Number(p.total).toFixed(2)}${p.por ? ` · 👤 ${esc(p.por)}` : ""}</div>
       ${p.pago ? `<div class="pagoC">💳 ${p.para && p.para !== "mesa" && p.para !== "telefono" ? "Pagado en caja con" : "Pagará con"}: <b>${esc(p.pago)}</b></div>` : ""}
@@ -1425,6 +1473,7 @@ function pintar(){
 async function alTocar(e){
   const en = e.target.closest("[data-enviar]"); if (en){ enviarCaja(Number(en.dataset.enviar)); return; }
   const an = e.target.closest("[data-anular]"); if (an){ pedirAnular(Number(an.dataset.anular)); return; }
+  const ll = e.target.closest("[data-llevarp]"); if (ll){ abrirLlevarP(Number(ll.dataset.llevarp)); return; }
   const cb = e.target.closest("[data-cobrar2]");
   if (cb){ abrirCobro(cb.dataset.cobrar2, cb.dataset.mesa, cb.dataset.total, cb.dataset.pago); return; }
   // Visto de un plato servido
@@ -1454,6 +1503,7 @@ async function alTocar(e){
 $("#lista").addEventListener("click", alTocar);
 $("#preparados").addEventListener("click", e=>{
   const an = e.target.closest("[data-anular]"); if (an){ pedirAnular(Number(an.dataset.anular)); return; }
+  const ll = e.target.closest("[data-llevarp]"); if (ll){ abrirLlevarP(Number(ll.dataset.llevarp)); return; }
   if (e.target.closest(".volver")){ if (confirm("¿Volver este pedido a pendientes?")) alTocar(e); return; }
   const f = e.target.closest(".fila"); if (!f) return;
   const id = Number(f.querySelector("[data-detalle]").dataset.detalle);

@@ -304,8 +304,16 @@ export async function codigoMesa(secreto, mesa) {
 // En restaurante.json solo se guarda la huella (sha-256) del código de cada mesa, nunca el código.
 export const VISITA_DURA = 3 * 3600 * 1000;
 const sha256 = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+let visitasLista = false;
 async function tablaVisitas(DB) {
+  if (visitasLista) return; visitasLista = true;
   await DB.prepare("CREATE TABLE IF NOT EXISTS visitas (token TEXT PRIMARY KEY, mesa INTEGER NOT NULL, creado INTEGER NOT NULL)").run();
+  try { await DB.prepare("ALTER TABLE visitas ADD COLUMN cuenta INTEGER").run(); } catch {}   // la cuenta en la que pidió con este pase
+}
+// Al pedir con un pase, se anota en qué cuenta pidió (cuando esa cuenta se paga, el pase se acaba)
+export async function anotarVisita(env, k, cuentaId) {
+  if (!env.DB || !k || !cuentaId) return;
+  try { await tablaVisitas(env.DB); await env.DB.prepare("UPDATE visitas SET cuenta = ?2 WHERE token = ?1").bind(String(k), cuentaId).run(); } catch {}
 }
 export const exigeQR = (env, R) => !!(R && R.qr_mesas) || !!String(env.MESA_SECRETO ?? "").trim();
 
@@ -329,12 +337,15 @@ export async function mesaAutorizada(env, mesa, k, R) {
     const t = String(k ?? "").trim();
     if (!t || !env.DB) return false;
     await tablaVisitas(env.DB);
-    const v = await env.DB.prepare("SELECT creado FROM visitas WHERE token = ?1 AND mesa = ?2").bind(t, mesa).first();
+    const v = await env.DB.prepare("SELECT creado, cuenta FROM visitas WHERE token = ?1 AND mesa = ?2").bind(t, mesa).first();
     if (!v || v.creado < Date.now() - VISITA_DURA) return false;
-    // La mesa ya pagó (o se cerró el día) después de escanear → hay que volver a escanear
+    // Se acaba cuando caja cobra (o se cierra el día) la cuenta de esta visita: la cuenta donde pidió este celular,
+    // o una cuenta de la mesa que se abrió después de escanear. (Una cuenta vieja que se cierra sola no cuenta.)
     await prepararTablas(env.DB);
-    const pago = await env.DB.prepare("SELECT 1 AS x FROM cuentas WHERE mesa = ?1 AND cerrada IS NOT NULL AND cerrada > ?2 LIMIT 1").bind(mesa, v.creado).first();
-    return !pago;
+    const pagada = await env.DB.prepare(
+      "SELECT 1 AS x FROM cuentas WHERE mesa = ?1 AND cerrada IS NOT NULL AND cerrada - actualizada < ?4 AND (id = ?3 OR abierta >= ?2) LIMIT 1"
+    ).bind(mesa, v.creado, v.cuenta ?? -1, CUENTA_VENCE).first();
+    return !pagada;
   }
   const secreto = String(env.MESA_SECRETO ?? "").trim();
   if (!secreto) return true;

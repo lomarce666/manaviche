@@ -16,7 +16,7 @@
 //    el pedido quede guardado para la pantalla; Telegram es extra.
 // =============================================================
 
-import { hoyEcuador, prepararTablas, jornadaAbierta, cuentaAbierta, cartaEfectiva, mesaAutorizada, responder, limpiar, sinBasura, contar, deshacer, enviarTelegram } from "../_db.js";
+import { hoyEcuador, prepararTablas, jornadaAbierta, cuentaAbierta, cartaEfectiva, mesaAutorizada, anotarVisita, responder, limpiar, sinBasura, contar, deshacer, enviarTelegram } from "../_db.js";
 
 // Evita que alguien meta código raro en el mensaje
 import { avisarPush } from "../_push.js";
@@ -100,6 +100,7 @@ export async function onRequestPost(ctx) {
             .bind(c.id, total, ahora.getTime()).first();
           cuenta = { id: c.id, total: r.total, pedidos: r.pedidos };
         } else cuenta = { id: c.id, total: c.total, pedidos: c.pedidos };
+        if (tipo === "pedido") await anotarVisita(env, datos.k, c.id);
         if (pago) await env.DB.prepare("UPDATE cuentas SET pago_pref = ?2 WHERE id = ?1").bind(c.id, pago).run();
       }
       const fila = await env.DB.prepare(

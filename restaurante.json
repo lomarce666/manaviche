@@ -3,6 +3,7 @@
   "eslogan": "Sabor manabita",
   "logo": "/iconos/logo.webp",
   "mesas": 6,
+  "qr_mesas": {"1": "bf9391d70586dfba6548c97d4a0977c3be567d6836723516739ec15dab51f40d", "2": "3c51d90811bb3de2273d389fdcd5d81fc2f9c99a6f6f7bd53927b865652a103f", "3": "cfa3882896f00155a7bafa4c73291af0d74b9ce605a980823f61eabe0367b23e", "4": "dde226b68aa5614c146848968341b5fb5ce350dd2d2deac01fd5c03318010b84", "5": "851b52d5c61ffbd94726cdeb509897dcd4d041392bf194a3dc3779b4794cf263", "6": "8da8398fb44b87a58ae84bdb41204d8550c056e961e300de3a230e61f7847788"},
   "recargo_llevar": 0.25,
   "precios_desde": 1795838041725,
   "caja": false,

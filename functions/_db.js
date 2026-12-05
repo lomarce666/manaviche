@@ -299,7 +299,43 @@ export async function codigoMesa(secreto, mesa) {
   const firma = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("mesa:" + mesa)));
   return [...firma.slice(0, 5)].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 8);
 }
-export async function mesaAutorizada(env, mesa, k) {
+// QR de un solo uso: el QR impreso trae un código; al escanearlo el servidor da un "pase" (visita)
+// que sirve solo para ese celular, máximo 3 horas, y se acaba cuando la mesa paga o se cierra el día.
+// En restaurante.json solo se guarda la huella (sha-256) del código de cada mesa, nunca el código.
+export const VISITA_DURA = 3 * 3600 * 1000;
+const sha256 = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function tablaVisitas(DB) {
+  await DB.prepare("CREATE TABLE IF NOT EXISTS visitas (token TEXT PRIMARY KEY, mesa INTEGER NOT NULL, creado INTEGER NOT NULL)").run();
+}
+export const exigeQR = (env, R) => !!(R && R.qr_mesas) || !!String(env.MESA_SECRETO ?? "").trim();
+
+// Escanear el QR: si el código es el de esa mesa, crea un pase nuevo y lo devuelve
+export async function entrarMesa(env, mesa, codigo, R) {
+  const huella = R && R.qr_mesas && R.qr_mesas[String(mesa)];
+  const c = String(codigo ?? "").trim().toLowerCase();
+  if (!huella || !c || !env.DB || (await sha256(c)) !== huella) return null;
+  await tablaVisitas(env.DB);
+  const token = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => (b % 36).toString(36)).join("") + "v";
+  const ahora = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO visitas (token, mesa, creado) VALUES (?1, ?2, ?3)").bind(token, mesa, ahora),
+    env.DB.prepare("DELETE FROM visitas WHERE creado < ?1").bind(ahora - 2 * 86400000),
+  ]);
+  return token;
+}
+
+export async function mesaAutorizada(env, mesa, k, R) {
+  if (R && R.qr_mesas) {
+    const t = String(k ?? "").trim();
+    if (!t || !env.DB) return false;
+    await tablaVisitas(env.DB);
+    const v = await env.DB.prepare("SELECT creado FROM visitas WHERE token = ?1 AND mesa = ?2").bind(t, mesa).first();
+    if (!v || v.creado < Date.now() - VISITA_DURA) return false;
+    // La mesa ya pagó (o se cerró el día) después de escanear → hay que volver a escanear
+    await prepararTablas(env.DB);
+    const pago = await env.DB.prepare("SELECT 1 AS x FROM cuentas WHERE mesa = ?1 AND cerrada IS NOT NULL AND cerrada > ?2 LIMIT 1").bind(mesa, v.creado).first();
+    return !pago;
+  }
   const secreto = String(env.MESA_SECRETO ?? "").trim();
   if (!secreto) return true;
   return String(k ?? "") === (await codigoMesa(secreto, mesa));

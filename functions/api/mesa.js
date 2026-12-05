@@ -52,7 +52,7 @@ export async function onRequestGet({ request, env }) {
   const yo = limpio(url.searchParams.get("yo"), 40);
   const R = await restaurante(env, request.url);
   if (!validarMesa(R, mesa) || !yo) return responder(400, { ok: false, error: "Datos inválidos" });
-  if (!(await mesaAutorizada(env, mesa, url.searchParams.get("k")))) return responder(403, { ok: false, error: "QR no válido", codigo: "sin_qr" });
+  if (!(await mesaAutorizada(env, mesa, url.searchParams.get("k"), R))) return responder(403, { ok: false, error: "QR no válido", codigo: "sin_qr" });
   await prepararTablas(env.DB);
   // Avisar "estoy en la mesa" (el celular lo pide cada ~15 s, no en cada consulta)
   if (url.searchParams.get("ping")) {
@@ -71,7 +71,7 @@ export async function onRequestPost({ request, env }) {
   const delta = Math.sign(Number(d.delta)) || 0;
   const plato = (R.platos || []).find((p, i) => (p.id || "p" + i) === String(d.plato));
   if (!validarMesa(R, mesa) || !yo || !delta || !plato) return responder(400, { ok: false, error: "Datos inválidos" });
-  if (!(await mesaAutorizada(env, mesa, d.k))) return responder(403, { ok: false, error: "QR no válido", codigo: "sin_qr" });
+  if (!(await mesaAutorizada(env, mesa, d.k, R))) return responder(403, { ok: false, error: "QR no válido", codigo: "sin_qr" });
   if (delta > 0 && plato.agotado) return responder(409, { ok: false, error: "Ese plato está agotado" });
   const pid = plato.id;
   await prepararTablas(env.DB);

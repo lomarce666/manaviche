@@ -106,6 +106,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 #final{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;opacity:0}
 #final h2{font-size:clamp(38px,12vw,64px);font-weight:900;text-transform:uppercase;line-height:1;color:var(--amarillo)}
 #final p{margin-top:12px;font-size:16px;opacity:.9}
+.wa.guardar{background:#ffd166;color:#0d3b4f}
+.numTel{margin-top:10px;font-size:20px;font-weight:900;letter-spacing:.04em;opacity:.95;user-select:all;-webkit-user-select:all}
 .wa{display:inline-block;margin-top:26px;background:#25d366;color:#fff;font-weight:800;font-size:17px;padding:16px 26px;border-radius:99px;text-decoration:none;box-shadow:0 8px 0 rgba(0,0,0,.18)}
 .dir{margin-top:22px;font-size:14px;opacity:.8;line-height:1.5}
 .dir a{color:var(--amarillo)}
@@ -406,9 +408,10 @@ body.conCarta #cartaBtn,body.conCarta #promo,body.conCarta #ayudaBtn{visibility:
   <div id="platos"></div>
   <div id="puntos"></div>
   <div id="final">
-    <h2>¿Ya se te antojó?</h2>
-    <p>Escríbenos y te lo tenemos listo.</p>
-    <a class="wa clic" id="waFinal" target="_blank" rel="noopener">💬 Pedir por WhatsApp</a>
+    <h2>¡Guarda nuestro número!</h2>
+    <p>Para pedir para llevar cuando quieras.</p>
+    <a class="wa guardar clic" id="waFinal" download="Manaviche.vcf">📇 Guardar número</a>
+    <div class="numTel" id="numTel"></div>
     <div class="dir" id="dir"></div>
   </div>
 </div>
@@ -514,14 +517,21 @@ if (/^\/cocina/.test(location.pathname) && !/[?&]v=/.test(location.search)) loca
    ================================================================= */
 let NEGOCIO, INFO = { horario: { abierto: true }, exigeQR: false, mesaValida: true };
 const QS = new URLSearchParams(location.search);
-const CLAVE_QR = (QS.get("k") || "").replace(/[^a-z0-9]/gi, "").slice(0, 16);
+// QR de un solo uso: el código del QR se cambia por un pase de esta visita y se borra del enlace,
+// así el enlace guardado o compartido ya no sirve para pedir (hay que escanear el QR de la mesa).
+const NUM_MESA = (QS.get("mesa") || "").replace(/\D/g, "").slice(0, 3);
+const CODIGO_QR = (QS.get("k") || "").replace(/[^a-z0-9]/gi, "").slice(0, 20).toLowerCase();
+let CLAVE_QR = "";
+try { CLAVE_QR = localStorage.getItem("pase_mesa_" + NUM_MESA) || ""; } catch (e) {}
+if (CODIGO_QR){ const u = new URL(location.href); u.searchParams.delete("k"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
 try {
   // Primero la carta con los cambios de la cocina (agotados, precios, plato del día);
   // si eso falla, el archivo normal.
   try {
-    const r0 = await fetch(`/api/carta?mesa=${encodeURIComponent(QS.get("mesa") || "")}&k=${CLAVE_QR}`, { cache: "no-store" });
+    const r0 = await fetch(`/api/carta?mesa=${NUM_MESA}&k=${CODIGO_QR || CLAVE_QR}${CODIGO_QR ? "&entrar=1" : ""}`, { cache: "no-store" });
     const j0 = r0.ok ? await r0.json() : null;
     if (!j0 || !j0.ok) throw 0;
+    if (j0.visita){ CLAVE_QR = j0.visita; try { localStorage.setItem("pase_mesa_" + NUM_MESA, CLAVE_QR); } catch (e) {} }
     NEGOCIO = j0.carta; INFO = j0;
   } catch (e0) {
     const r = await fetch("/restaurante.json", { cache: "no-cache" });
@@ -694,7 +704,13 @@ const nodos = ESCENA.map((p,i)=>{
   puntos.appendChild(document.createElement("i"));
   return { el, vivo: false, mano: el.querySelector(".mano"), texto: el.querySelector(".texto"), pedir: el.querySelector(".pedir") || document.createElement("i"), quitar: el.querySelector(".quitar") || document.createElement("i"), lado: lado === "der" ? 1 : -1 };
 });
-$("#waFinal").href = wa(`Hola ${NEGOCIO.nombre}, quiero hacer un pedido 😋`);
+// "Guardar número": tarjeta de contacto (vCard) que el celular abre para agregarlo a sus contactos
+{ const n = String(NEGOCIO.whatsapp || "").replace(/\D/g, "");
+  const local = n.startsWith("593") ? "0" + n.slice(3) : n;
+  const vcf = ["BEGIN:VCARD", "VERSION:3.0", `FN:${NEGOCIO.nombre}`, `ORG:${NEGOCIO.nombre}`, `TEL;TYPE=CELL:+${n}`, `NOTE:Pedidos para llevar - ${NEGOCIO.eslogan || ""}`, "END:VCARD"].join("\r\n");
+  $("#waFinal").href = "data:text/vcard;charset=utf-8," + encodeURIComponent(vcf);
+  $("#numTel").textContent = local.length === 10 ? `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}` : local;
+  if (!n){ $("#waFinal").hidden = true; } }
 
 /* ---------- Carrito ---------- */
 const ICONOS = { ceviche:"🦐", encebollado:"🐟", viche:"🥣", corviche:"🍤", cazuela:"🍲", bolon:"🟤" };
@@ -709,7 +725,7 @@ let ABIERTO = !INFO.horario || INFO.horario.abierto !== false;
 // Se vuelve a revisar cada 20 s: si la cocina abre o cierra el día, el menú se habilita o bloquea solo
 setInterval(async () => {
   try {
-    const j = await (await fetch(`/api/carta?mesa=${encodeURIComponent(QS.get("mesa") || "")}&k=${CLAVE_QR}`, { cache: "no-store" })).json();
+    const j = await (await fetch(`/api/carta?mesa=${NUM_MESA}&k=${CLAVE_QR}`, { cache: "no-store" })).json();
     const ab = !(j.horario && j.horario.abierto === false);
     if (ab !== ABIERTO){ ABIERTO = ab; validar(); }
   } catch (e) {}
@@ -1071,7 +1087,7 @@ $("#confSi").onclick = async ()=>{
   btn.disabled = false; btn.textContent = "✅ Sí, enviar a la cocina";
   confirma.classList.remove("ver");
   if (ok){ ultimoVisto = Date.now(); limpiarPedido(); mostrar("ok", mesa, null, j.numero); if (COMPARTIDO) consultarMesa().then(x => aplicarMesa(x, true)); }
-  else if (j.codigo === "cerrado" || j.codigo === "sin_qr" || j.codigo === "sin_pago"){ avisar(j.error); }
+  else if (j.codigo === "cerrado" || j.codigo === "sin_qr" || j.codigo === "sin_pago"){ if (j.codigo === "sin_qr") try { localStorage.removeItem("pase_mesa_" + NUM_MESA); } catch (e) {} avisar(j.error); }
   else   { mostrar("error", mesa, linkWA); }                  // plan B: WhatsApp o mesero
 };
 /* ---------- Llamar al mesero / pedir la cuenta ---------- */
@@ -1186,7 +1202,7 @@ if (MAS.length){
   if (pag2.length){ const sec = document.createElement("section"); sec.className = "masPag"; sec.id = "masMenu2"; sec.setAttribute("aria-label", "Más bebidas y adicionales");
     sec.innerHTML = pintarPag(pag2); sec.style.setProperty("--fondoMas", FONDO_INICIO); $("#masMenu").after(sec); }
 ;
-  $("#finMenu").innerHTML = `<div class="mmFin"><div class="emoji">😋</div><b>¿Ya se te antojó?</b><p>Escríbenos y te lo tenemos listo.</p><a class="wa" href="${$("#waFinal").href}" target="_blank" rel="noopener">💬 Pedir por WhatsApp</a><div class="dir">${$("#dir").innerHTML}</div></div>`;
+  $("#finMenu").innerHTML = `<div class="mmFin"><div class="emoji">😋</div><b>¡Guarda nuestro número!</b><p>Para pedir para llevar cuando quieras.</p><a class="wa guardar" href="${$("#waFinal").href}" download="Manaviche.vcf">📇 Guardar número</a><div class="numTel">${$("#numTel").textContent}</div><div class="dir">${$("#dir").innerHTML}</div></div>`;
   $("#finMenu").style.setProperty("--fondoMas", FONDO_INICIO);
 }
 

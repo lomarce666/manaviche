@@ -42,7 +42,7 @@ export async function onRequestPost(ctx) {
   if (!Number.isInteger(mesa) || mesa < 1 || mesa > Number(R.mesas || 0))
     return responder(400, { ok: false, error: "Mesa no válida" });
   // Solo quien escaneó el QR real de la mesa puede pedir (si hay MESA_SECRETO)
-  if (!(await mesaAutorizada(env, mesa, datos.k)))
+  if (!(await mesaAutorizada(env, mesa, datos.k, R)))
     return responder(403, { ok: false, error: "Escanea el código QR de tu mesa para pedir", codigo: "sin_qr" });
 
   const ahora = new Date();

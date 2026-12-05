@@ -607,7 +607,7 @@ function explicarPush(motivo){
       <div class="pushPasos">1. Abre <b>${location.host}${BASE}</b> en <b>Safari</b>.<br>2. Toca <b>Compartir</b> (el cuadrito con la flecha ⬆️).<br>3. Toca <b>"Agregar a pantalla de inicio"</b> → <b>Agregar</b>.<br>4. Abre la app desde ese ícono, entra con la clave y toca <b>🔔 Activar</b>.</div>`,
     no: `<div class="hrs">Este navegador no permite notificaciones. Abre la app en <b>Chrome</b> (Android) o desde el ícono de la pantalla de inicio (iPhone).</div>`,
     bloqueado: `<div class="hrs">Las notificaciones están bloqueadas para esta página. Para activarlas:</div>
-      <div class="pushPasos">${esIPhone ? "Ajustes del iPhone → <b>Notificaciones</b> → busca <b>" + (MODO_CAJA ? "Caja" : "Mesero") + "</b> → activa <b>Permitir notificaciones</b>." : "En Chrome toca el candado 🔒 junto a la dirección → <b>Permisos</b> → <b>Notificaciones</b> → <b>Permitir</b>. Luego vuelve y toca 🔔 Activar."}</div>`,
+      <div class="pushPasos">${esIPhone ? "Ajustes del iPhone → <b>Notificaciones</b> → busca <b>" + (MODO_CAJA ? "Caja" : "Mesero") + "</b> → activa <b>Permitir notificaciones</b>." : "En Chrome toca el ícono que está a la izquierda de la dirección (al lado de <b>manaviche.pages.dev</b>) → <b>Permisos</b> → <b>Notificaciones</b> → <b>Permitir</b>. Luego vuelve y toca 🔔 Activar."}</div>`,
   }[motivo]}<div class="botones"><button class="bGrande bGris" data-cerrar>Entendido</button></div>`);
 }
 function pintarAvisoPush(){

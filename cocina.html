@@ -233,13 +233,10 @@ main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280
 .b-anular{display:block;margin:12px auto 0;background:none;color:#ff8a8a;font-size:13px;font-weight:700;text-decoration:underline;padding:4px}
 .fila .volver.anularL{color:#ff8a8a}
 .motivosA{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.bAgregarP{display:block;width:100%;margin-top:8px}
-.agMesas{margin:16px 0 8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
-.agT{font-weight:900;font-size:14px;margin-bottom:8px;opacity:.9}
-.agFila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
-.agFila:first-of-type{border-top:0}
-.agFila .bAgregar{flex:none;width:auto;padding:9px 14px}
-.bLlevarP{display:block;width:100%;margin:8px 0 2px;padding:9px;border-radius:12px;border:1.5px dashed #6b7686;background:transparent;color:#cfd6df;font:inherit;font-size:13px;font-weight:800}
+.extrasP{display:flex;gap:8px;margin-top:8px}
+.extrasP button{flex:1;padding:8px 6px;border-radius:12px;font:inherit;font-size:13px;font-weight:800}
+.bLlevarP{border:1.5px dashed #6b7686;background:transparent;color:#cfd6df}
+.bAgregarP{border:0;background:#2a313b;color:#fff}
 .llLista{margin-top:10px}
 .llFila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px dashed #e2d8c6;font-size:15px}
 .llFila.esLl span{color:#0d3b4f}
@@ -424,6 +421,18 @@ main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280
 .ticket .nt{margin-top:12px;background:#fff3cd;border-radius:10px;padding:8px 10px;font-weight:700}
 .ticket .cerrar{width:100%;margin-top:16px;padding:14px;border-radius:12px;background:#0d3b4f;color:#fff;font-weight:900;font-size:14px}
 .fila .volver{display:block;margin-top:6px;background:none;color:#9aa4b1;font-size:12px;text-decoration:underline;padding:0}
+/* Tarjetas de pedidos más compactas */
+.tarjeta{padding:10px 11px}
+.num{font-size:19px}
+.tarjeta .mesa{font-size:15px}
+.meta{font-size:12px;margin-top:2px}
+.items{margin-top:6px;font-size:14px;line-height:1.35}
+.items li{padding:3px 0}
+.visto{width:30px;height:30px;border-width:2.5px;font-size:17px;border-radius:9px}
+.total{margin-top:6px}
+.faltan{margin-top:4px;font-size:12px}
+.acciones{margin-top:8px}
+.acciones button{padding:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1440,7 +1449,7 @@ function pintar(){
   if (vista === "dia") pintarDia();
   $("#hoyN").textContent = datos.hoy?.pedidos ?? 0;
   if (!MODO_CAJA && !datos.jornada){ poner($("#lista"), `<div class="vacio"><b>⏸️</b>El día de trabajo no está abierto<small style="display:block;font-size:12px;margin-top:6px;opacity:.8">Lo abre la persona de caja. Mientras tanto el menú no recibe pedidos y no se pueden anotar pedidos.</small></div>`); return; }
-  if (!lista.length){ poner($("#lista"), `<div class="vacio"><b>✅</b>Sin pedidos pendientes</div>` + mesasParaAgregar()); return; }
+  if (!lista.length){ poner($("#lista"), `<div class="vacio"><b>✅</b>Sin pedidos pendientes</div>`); return; }
   poner($("#lista"), lista.map(p => {
     const espera = (datos.ahora - p.creado) / 60000;
     const tarde = p.estado !== "nuevo" && espera > 20;
@@ -1463,23 +1472,15 @@ function pintar(){
       <div class="meta">${hora(p.creado)} · ${hace(p.creado)}${p.estado === "preparando" ? " · preparando" : ""}${tarde ? " · ⏰ demorado" : ""}</div>
       <ul class="items">${p.items.map((it, i) => `<li class="${serv[i] >= it.cantidad ? "hecho" : ""}"><span class="nmI"><b>${it.cantidad} x</b> ${esc(it.nombre)}</span>
         <span class="vistos">${Array.from({ length: Math.min(it.cantidad, 12) }, (_, k) => `<button class="visto${k < serv[i] ? " si" : ""}" data-servir="${p.id}" data-i="${i}" data-k="${k}" aria-label="Servido">✓</button>`).join("")}</span></li>`).join("")}</ul>
-      ${!MODO_CAJA && p.para !== "telefono" ? `<button class="bLlevarP" data-llevarp="${p.id}">🥡 ¿Alguno era para llevar?</button>` : ""}
       ${p.notas ? `<div class="nota">📝 ${esc(p.notas)}</div>` : ""}
       <div class="total">Total: $${Number(p.total).toFixed(2)}${p.por ? ` · 👤 ${esc(p.por)}` : ""}</div>
       ${p.pago ? `<div class="pagoC">💳 ${p.para && p.para !== "mesa" && p.para !== "telefono" ? "Pagado en caja con" : "Pagará con"}: <b>${esc(p.pago)}</b></div>` : ""}
       ${p.adicional && p.cuenta_total != null ? `<div class="ctaMesa">🧾 Cuenta de la mesa: $${Number(p.cuenta_total).toFixed(2)}</div>` : ""}
       ${p.estado !== "nuevo" ? `<div class="faltan">${faltan ? `Marca ✓ cada plato al servirlo · faltan ${faltan}` : "✅ Todo servido · toca Pedido servido"}</div>` : ""}
       <div class="acciones">${boton}</div>
-      ${!MODO_CAJA && p.mesa && p.para !== "telefono" && !(p.para && p.para !== "mesa") ? `<button class="bAgregar bAgregarP" data-agregar="${p.mesa}">➕ Agregar platos a la mesa ${p.mesa}</button>` : ""}
+      ${!MODO_CAJA && p.para !== "telefono" ? `<div class="extrasP"><button class="bLlevarP" data-llevarp="${p.id}">🥡 ¿Para llevar?</button>${p.mesa && !(p.para && p.para !== "mesa") ? `<button class="bAgregarP" data-agregar="${p.mesa}">➕ Agregar platos</button>` : ""}</div>` : ""}
 </div>`;
-  }).join("") + mesasParaAgregar());
-}
-// Debajo de los pendientes: cada mesa abierta con su botón para seguir agregando platos
-function mesasParaAgregar(){
-  if (MODO_CAJA) return "";
-  const L = (datos.mesas || []).filter(c => c.pedidos.length && !c.telefono).sort((a, b) => a.mesa - b.mesa);
-  if (!L.length) return "";
-  return `<div class="agMesas"><div class="agT">➕ Seguir agregando platos</div>${L.map(c => `<div class="agFila"><span><b>MESA ${c.mesa}</b> · $${Number(c.total).toFixed(2)}</span><button class="bAgregar" data-agregar="${c.mesa}">➕ Agregar platos</button></div>`).join("")}</div>`;
+  }).join(""));
 }
 
 /* ---------- Botones Recibido / vistos / Pedido servido ---------- */

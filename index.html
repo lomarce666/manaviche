@@ -1201,7 +1201,7 @@ if (MAS.length){
   if (pag2.length){ const sec = document.createElement("section"); sec.className = "masPag"; sec.id = "masMenu2"; sec.setAttribute("aria-label", "Más bebidas y adicionales");
     sec.innerHTML = pintarPag(pag2); sec.style.setProperty("--fondoMas", FONDO_INICIO); $("#masMenu").after(sec); }
 ;
-  $("#finMenu").innerHTML = `<div class="mmFin"><div class="emoji">😋</div><b>¡Guarda nuestro número!</b><p>Para pedir para llevar cuando quieras.</p><a class="wa guardar" href="${$("#waFinal").href}" target="_blank" rel="noopener">📇 Guardar número</a><div class="numTel">${$("#numTel").textContent}</div><div class="dir">${$("#dir").innerHTML}</div></div>`;
+  $("#finMenu").innerHTML = `<div class="mmFin"><div class="emoji">😋</div>${NEGOCIO.whatsapp ? `<b>¡Guarda nuestro número!</b><p>Para pedir para llevar cuando quieras.</p><a class="wa guardar" href="${$("#waFinal").href}" target="_blank" rel="noopener">📇 Guardar número</a><div class="numTel">${$("#numTel").textContent}</div>` : `<b>¡Gracias por visitarnos!</b>`}<div class="dir">${$("#dir").innerHTML}</div></div>`;
   $("#finMenu").style.setProperty("--fondoMas", FONDO_INICIO);
 }
 

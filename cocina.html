@@ -70,6 +70,7 @@ html.modoMesero body{overscroll-behavior-y:none}
 .modoMesero .fijo #btnAjustes{width:34px;height:34px;font-size:14px}
 .modoMesero .fijo .pestanas{padding-top:8px}
 .modoMesero .fijo .pestanas button{padding:9px 12px;font-size:12px}
+.etqDemo{flex:none;background:#e63946;color:#fff;font-weight:900;font-size:11px;letter-spacing:1px;padding:3px 7px;border-radius:6px}
 #avisoPush{margin:10px 12px 0;background:#1d2a3a;border:1.5px solid #3b5b85;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.35}
 #avisoPush[hidden]{display:none}
 #avisoPush b{display:block;font-size:14px}
@@ -515,6 +516,9 @@ fetch("/restaurante.json").then(r=>r.json()).then(R=>{
   document.title = PANT + " · " + R.nombre;
   $("#nombre").textContent = PANT + " " + R.nombre;
   $("#nombreEntrar").textContent = PANT + " " + R.nombre;
+  // Versión de demostración: etiqueta visible para no confundirla con la del restaurante
+  if (R.demo === true){ document.documentElement.classList.add("esDemo");
+    $("#nombre").insertAdjacentHTML("afterend", `<span class="etqDemo">DEMO</span>`); document.title = "DEMO · " + document.title; }
   if (R.logo) {
     $("#iconoEntrar").outerHTML = `<img class="logoCocina" src="${R.logo}" alt="${R.nombre}">`;
     $("#nombreEntrar").textContent = PANT; $("#nombreEntrar").classList.add("rojo");
@@ -709,7 +713,8 @@ $("#btnAjustes").onclick = () => abrirReporte(`<h3>⚙️ Configuración</h3>
   <button class="bGrande bAzul" data-ajuste="stats">📊 Estadísticas</button>
   <button class="bGrande bAzul" data-ajuste="carta">✏️ Editar carta</button>
   <button class="bGrande bAzul" id="bImpresora">🖨️ Impresora de comprobantes</button>
-  <button class="bGrande bAzul" id="bReimprimir">🧾 Volver a imprimir un comprobante</button></div>` : ""}
+  <button class="bGrande bAzul" id="bReimprimir">🧾 Volver a imprimir un comprobante</button>
+  ${RINFO.demo === true ? `<button class="bGrande bRojo" id="bBorrarDemo">🧹 Borrar datos de prueba</button>` : ""}</div>` : ""}
   <div class="botones" style="margin-top:12px">${estadoPush() === "ok"
     ? `<div class="hrs">🔔 Notificaciones <b>activadas</b> en este celular.</div><button class="bGrande bAzul" data-pushprueba>🔔 Enviar un aviso de prueba</button>`
     : `<button class="bGrande bAzul" data-pushact>🔔 Activar notificaciones</button>`}</div>
@@ -720,6 +725,11 @@ document.addEventListener("click", e => {
   const aj = e.target.closest("[data-ajuste]");
   if (aj){ cerrarReporte(); verVista(aj.dataset.ajuste); scrollTo({ top: 0 }); return; }
   if (e.target.closest("[data-volverdia]")){ verVista("dia"); return; }
+  if (e.target.id === "bBorrarDemo"){
+    if (!confirm("¿Borrar todos los pedidos, mesas, cobros y días de prueba?\n\nEl menú y los precios se quedan igual.")) return;
+    api("POST", { accion: "borrar_demo" }).then(j => { if (!j.ok) return alert(j.error || "No se pudo borrar"); cerrarReporte(); mostrarListo("🧹 Demo limpia · inicia el día para empezar"); cargar(); if (typeof cargarDias === "function") cargarDias(); });
+    return;
+  }
   if (e.target.id !== "cerrarSesion") return;
   try { localStorage.removeItem("cocina_clave"); sessionStorage.removeItem("cocina_clave"); } catch(e){}
   CLAVE = ""; location.replace(BASE + "?v=" + Date.now());      // vuelve a pedir la clave

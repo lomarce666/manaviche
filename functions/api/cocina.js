@@ -221,6 +221,14 @@ export async function onRequestPost(ctx) {
     return responder(200, { ok: true, numero, total, cuenta: { id: c.id, total: rr.total } });
   }
 
+  // ---- Solo en la DEMO ("demo": true en restaurante.json): borrar pedidos y días de prueba ----
+  if (d.accion === "borrar_demo") {
+    const R = await cartaEfectiva(env, request.url);
+    if (R.demo !== true) return responder(403, { ok: false, error: "Solo se puede en la demo" });
+    for (const t of ["pedidos", "cuentas", "jornadas", "carritos", "presencia", "movimientos", "visitas", "contadores"]) { try { await DB.prepare(`DELETE FROM ${t}`).run(); } catch (e) {} }
+    return responder(200, { ok: true });
+  }
+
   // ---- Notificaciones: guardar / quitar este celular ----
   if (d.accion === "push_sub") {
     const endpoint = String(d.endpoint ?? ""), rol = d.rol === "caja" ? "caja" : "mesero";

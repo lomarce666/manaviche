@@ -433,6 +433,17 @@ main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280
 .faltan{margin-top:4px;font-size:12px}
 .acciones{margin-top:8px}
 .acciones button{padding:10px;font-size:14px}
+/* Mesero · Mesas servidas más compactas: los dos botones uno al lado del otro */
+html.modoMesero #mesas .rejilla{gap:8px}
+html.modoMesero .cuentaM{padding:9px 11px;border-width:2px;border-radius:14px}
+html.modoMesero .cuentaM .mesa{font-size:14px;padding:1px 8px}
+html.modoMesero .cuentaM .tot{font-size:18px}
+html.modoMesero .okM,html.modoMesero .faltaM{margin-top:4px;font-size:12px}
+html.modoMesero .cuentaM ul{margin-top:4px;font-size:12.5px;line-height:1.45}
+html.modoMesero .botonesM{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+html.modoMesero .botonesM .bEnviar,html.modoMesero .botonesM .bAgregar{padding:9px 6px;font-size:12px;border-radius:10px;line-height:1.25}
+html.modoMesero .botonesM .enCaja{padding:8px;font-size:12px;border-radius:10px}
+html.modoMesero .botonesM .enCaja small{font-size:11px}
 </style>
 </head>
 <body>
@@ -1051,8 +1062,8 @@ function pintarMesasMesero(){
     ${bloquePagos(c)}
     <div class="botonesM">
       ${c.enviada ? `<div class="enCaja">✅ En caja · esperando que cobren<small>Si agregas algo, a caja le llega solo</small></div>`
-        : `<button class="bEnviar" data-enviar="${c.id}">📤 Ya no piden más · mandar a caja</button>`}
-      ${c.telefono ? "" : `<button class="bAgregar" data-agregar="${c.mesa}">➕ Agregar más pedidos</button>`}
+        : `<button class="bEnviar" data-enviar="${c.id}">📤 Ya no piden más<br>mandar a caja</button>`}
+      ${c.telefono ? "" : `<button class="bAgregar" data-agregar="${c.mesa}">➕ Agregar<br>más pedidos</button>`}
     </div></div>`; }).join("")}</div>`
     : `<div class="vacio"><b>🍽️</b>No hay mesas abiertas<small style="display:block;font-size:12px;margin-top:6px;opacity:.7">Cuando pidan con el QR o anotes un pedido en "Tomar pedido", la mesa aparece aquí.</small></div>`);
 }

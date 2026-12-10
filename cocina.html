@@ -1052,6 +1052,7 @@ function pintarMesasMesero(){
     <div class="botonesM">
       ${c.enviada ? `<div class="enCaja">✅ En caja · esperando que cobren<small>Si agregas algo, a caja le llega solo</small></div>`
         : `<button class="bEnviar" data-enviar="${c.id}">📤 Ya no piden más · mandar a caja</button>`}
+      ${c.telefono ? "" : `<button class="bAgregar" data-agregar="${c.mesa}">➕ Agregar más pedidos</button>`}
     </div></div>`; }).join("")}</div>`
     : `<div class="vacio"><b>🍽️</b>No hay mesas abiertas<small style="display:block;font-size:12px;margin-top:6px;opacity:.7">Cuando pidan con el QR o anotes un pedido en "Tomar pedido", la mesa aparece aquí.</small></div>`);
 }

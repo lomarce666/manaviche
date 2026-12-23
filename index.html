@@ -392,6 +392,9 @@ body.conCarta #cartaBtn,body.conCarta #promo,body.conCarta #ayudaBtn{visibility:
   #enviar:not(:disabled){animation:none}
   .flotar,.vapor path,#desliza b{animation:none}
 }
+/* Link solo para ver la carta */
+html.soloCarta #burbuja,html.soloCarta #ayudaBtn,html.soloCarta #ventana,html.soloCarta #sombra,
+html.soloCarta .pedir,html.soloCarta .quitar,html.soloCarta .adicF button,html.soloCarta .adicT{display:none!important}
 </style>
 </head>
 <body>
@@ -517,6 +520,9 @@ if (/^\/cocina/.test(location.pathname) && !/[?&]v=/.test(location.search)) loca
    ================================================================= */
 let NEGOCIO, INFO = { horario: { abierto: true }, exigeQR: false, mesaValida: true };
 const QS = new URLSearchParams(location.search);
+// Link solo para ver la carta (para compartir por WhatsApp): ?ver → sin botones de pedir ni carrito
+const SOLO_CARTA = QS.has("ver");
+if (SOLO_CARTA) document.documentElement.classList.add("soloCarta");
 // QR de un solo uso: el código del QR se cambia por un pase de esta visita y se borra del enlace,
 // así el enlace guardado o compartido ya no sirve para pedir (hay que escanear el QR de la mesa).
 const NUM_MESA = (QS.get("mesa") || "").replace(/\D/g, "").slice(0, 3);
